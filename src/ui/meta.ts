@@ -32,7 +32,7 @@ export const TYPES: TypeMeta[] = [
     art: `<rect x="3.5" y="6" width="21" height="16" rx="2.5" fill="white"/><g fill="rgba(0,0,0,.55)"><rect x="7.3" y="6" width="2.4" height="9" rx=".6"/><rect x="11.4" y="6" width="2.4" height="9" rx=".6"/><rect x="17.2" y="6" width="2.4" height="9" rx=".6"/></g><g stroke="rgba(0,0,0,.25)" stroke-width=".8"><path d="M9.5 15v7M14 15v7M18.4 15v7M6.4 6v16M21.6 6v16" /></g>`,
   },
   {
-    id: 'single', title: 'Single Chords', short: 'Single Chords', subtitle: 'One chord at a time: quality, inversion and voicing', group: 'Harmony', melodic: false,
+    id: 'single', title: 'Single Chords', short: 'Single Chords', subtitle: 'Three or four parts? Hear the inner voices', group: 'Harmony', melodic: false,
     tint: ['#FF7EB3', '#D93A7E'],
     art: `${head(14, 7.5, 'none')}${head(14, 14, 'none')}${head(14, 20.5, 'none')}`.replace(/fill="none"/g, 'fill="none" stroke="white" stroke-width="2"'),
   },
@@ -52,6 +52,10 @@ export const TYPES: TypeMeta[] = [
     art: `<g opacity=".55">${head(14, 5.5)}${head(14, 22)}</g>${head(14, 11)}${head(14, 16.5)}<circle cx="14" cy="13.8" r="7.6" stroke="white" stroke-width="1.5" fill="none"/>`,
   },
 ];
+
+/** Exercise types currently offered in the app (the others stay in the code). */
+export const ENABLED: ExType[] = ['single'];
+export const VISIBLE_TYPES = TYPES.filter(t => ENABLED.includes(t.id));
 
 export const typeMeta = (t: ExType) => TYPES.find(x => x.id === t)!;
 

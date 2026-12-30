@@ -27,7 +27,10 @@ for (const t of types) {
           }
         }
         if (ex.options.length !== 4) throw new Error('options ' + ex.options.length);
-        if (ex.diffs.some((d, i) => (i === ex.correct) !== (d.size === 0))) throw new Error('diff mismatch');
+        if (t === 'single') {
+          const sig = ex.options.map(o => o.voices.map(v => v.events[0].notes.map(n => midiOf(n.p)).join(',')).join('|'));
+          if (new Set(sig).size !== 4) throw new Error('duplicate options');
+        } else if (ex.diffs.some((d, i) => (i === ex.correct) !== (d.size === 0))) throw new Error('diff mismatch');
       } catch (e) {
         fails++;
         console.log(`FAIL ${t} L${lvl}:`, (e as Error).message);

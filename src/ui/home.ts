@@ -1,6 +1,6 @@
 import { h, svgIcon, fmtPct } from './dom';
 import { navPage, shell, Page, standalone } from './app';
-import { TYPES, tile, TypeMeta } from './meta';
+import { VISIBLE_TYPES, tile, TypeMeta } from './meta';
 import { store, streakDays, today, recent } from '../store';
 import { levelsFor } from '../music/levels';
 import { exercisePage } from './exercise';
@@ -72,9 +72,9 @@ export function homePage(): Page {
       h('div', { class: 'stat' }, h('div', { class: 'flame' + (streak ? ' lit' : '') }, svgIcon('flame', 26)), h('div', null, h('div', { class: 'stat-num' }, `${streak}`), h('div', { class: 'stat-label' }, 'Streak'))),
     );
     sections.replaceChildren(
-      ...(['Dictation', 'Harmony'] as const).map(g => h('section', { class: 'group' },
+      ...(['Dictation', 'Harmony'] as const).filter(g => VISIBLE_TYPES.some(t => t.group === g)).map(g => h('section', { class: 'group' },
         h('h2', { class: 'section-title' }, g),
-        h('div', { class: 'type-list' }, ...TYPES.filter(t => t.group === g).map(card)))),
+        h('div', { class: 'type-list' }, ...VISIBLE_TYPES.filter(t => t.group === g).map(card)))),
     );
     const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     install.replaceChildren(!standalone() && isIOS ? h('div', { class: 'install card' },

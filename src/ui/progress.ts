@@ -1,6 +1,6 @@
 import { h, svgIcon, fmtPct } from './dom';
 import { navPage, Page } from './app';
-import { TYPES, tile, roleColors } from './meta';
+import { TYPES, VISIBLE_TYPES, tile, roleColors } from './meta';
 import { store, streakDays, accuracy } from '../store';
 import { ROLE_NAMES, Role } from '../music/core';
 
@@ -41,8 +41,8 @@ export function progressPage(): Page {
         h('div', { class: 'bar-label' }, d.label)))));
 
     // voice detective: which voice differed in wrongly chosen chord options
-    const misses = hist.filter(a => a.mode === 'mc' && a.score < 1 && a.missed && (a.type === 'chords3' || a.type === 'chords4' || a.type === 'inner' || a.type === 'single'));
-    const chordTotal = hist.filter(a => a.mode === 'mc' && (a.type === 'chords3' || a.type === 'chords4' || a.type === 'inner' || a.type === 'single')).length;
+    const misses = hist.filter(a => a.mode === 'mc' && a.score < 1 && a.missed && (a.type === 'chords3' || a.type === 'chords4' || a.type === 'inner'));
+    const chordTotal = hist.filter(a => a.mode === 'mc' && (a.type === 'chords3' || a.type === 'chords4' || a.type === 'inner')).length;
     const rc = roleColors();
     const counts: Record<string, number> = { S: 0, A: 0, T: 0, B: 0, harmony: 0 };
     misses.forEach(a => { counts[a.missed as string] = (counts[a.missed as string] ?? 0) + 1; });
@@ -59,7 +59,7 @@ export function progressPage(): Page {
         h('div', { class: 'hbar-num' }, String(counts[k]))))),
     ) : null;
 
-    const perType = h('div', { class: 'card list' }, ...TYPES.map(t => {
+    const perType = h('div', { class: 'card list' }, ...VISIBLE_TYPES.map(t => {
       const list = hist.filter(a => a.type === t.id);
       const lv = store.level(t.id);
       return h('div', { class: 'list-row' }, tile(t, 30),

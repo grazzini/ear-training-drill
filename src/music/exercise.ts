@@ -7,7 +7,7 @@ import { Chord, parseToken, generateProgression, chordLabel } from './harmony';
 import { candidates, voiceProgression, pathCost, Voicing } from './voicing';
 import { planChords, realizeChords, ChordPlan, TextureId, TEXTURE_NAMES, linesScore, pianoPiece } from './texture';
 import { genBass, genMelody, pickRhythm, planHarmony, LineNote } from './melody';
-import { buildSingle, SingleQ } from './single';
+import { buildSingle, midiDiff, SingleQ } from './single';
 import { ExType, MELODY_LEVELS, TWO_PART_LEVELS, PIANO_LEVELS, CHORD_LEVELS, MelodyLevel } from './levels';
 
 export type Focus = 'any' | 'inner' | Role;
@@ -375,18 +375,17 @@ export function buildPianoExercise(level: number, focus: Focus, r: Rng = rand): 
   }
 }
 
-export function buildSingleExercise(level: number, focus: Focus, r: Rng = rand): Exercise {
-  const b = buildSingle(level, focus, r);
+export function buildSingleExercise(level: number, r: Rng = rand): Exercise {
+  const b = buildSingle(level, r);
   return {
-    id: uid(), type: 'single', level, score: b.score, key: b.score.key, meter: b.score.meter, bars: 1, roles: b.q.roles,
-    info: [`${b.q.roles.length} voices`],
-    options: b.options, correct: b.correct, optionTags: b.optionTags,
-    diffs: b.options.map(o => diffScores(o, b.score)), single: b.q,
+    id: uid(), type: 'single', level, score: b.score, key: b.score.key, meter: b.score.meter, bars: 1, roles: [],
+    info: [], options: b.options, correct: b.correct, optionTags: b.options.map(() => null),
+    diffs: b.options.map(o => midiDiff(o, b.score)), single: b.q,
   };
 }
 
 export function buildExercise(type: ExType, level: number, focus: Focus, r: Rng = rand): Exercise {
-  if (type === 'single') return buildSingleExercise(level, focus, r);
+  if (type === 'single') return buildSingleExercise(level, r);
   if (type === 'melody1' || type === 'melody2') return buildMelodyExercise(type, level, focus, r);
   if (type === 'piano') return buildPianoExercise(level, focus, r);
   return buildChordExercise(type, level, focus, r);

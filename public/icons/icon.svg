@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8471FF"/><stop offset=".55" stop-color="#5B45E6"/><stop offset="1" stop-color="#3A24B8"/></linearGradient>
+    <radialGradient id="h" cx=".25" cy=".15" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#g)"/><rect width="1024" height="1024" rx="230" fill="url(#h)"/>
+  <g transform="translate(-32.5 62.89999999999998) scale(0.9)">
+  <g fill="#fff">
+    <ellipse cx="372" cy="688" rx="98" ry="74" transform="rotate(-22 372 688)"/>
+    <ellipse cx="612" cy="620" rx="98" ry="74" transform="rotate(-22 612 620)"/>
+    <rect x="440" y="300" width="30" height="392" rx="10"/>
+    <rect x="680" y="236" width="30" height="388" rx="10"/>
+    <path d="M440 300 L710 236 L710 318 L440 382 Z"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-linecap="round">
+    <path d="M790 330 A150 150 0 0 1 790 560" stroke-width="30" opacity=".75"/>
+    <path d="M850 260 A240 240 0 0 1 850 630" stroke-width="28" opacity=".42"/>
+  </g></g>
+</svg>

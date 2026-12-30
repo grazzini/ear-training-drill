@@ -185,7 +185,7 @@ export function exercisePage(type: ExType): Page {
         const hear = h('button', { class: 'opt-play', 'aria-label': `Play option ${LETTERS[i]}`, onclick: (e: Event) => { e.stopPropagation(); haptic.light(); player.play(sc, { tempoScale: tempoScale(), spotlight, solo }); } }, svgIcon('play', 14));
         const card = h('div', {
           class: 'option card', role: 'button', tabindex: '0', 'aria-label': `Option ${LETTERS[i]}`,
-          onclick: () => { if (checked) return; haptic.select(); selected = i; grid.querySelectorAll('.option').forEach((c, j) => c.classList.toggle('selected', j === i)); updateAction(); },
+          onclick: () => { if (checked) return; selected = i; grid.querySelectorAll('.option').forEach((c, j) => c.classList.toggle('selected', j === i)); check(); },
         }, h('div', { class: 'opt-head' }, h('span', { class: 'letter' }, LETTERS[i]), tag, hear), sv.el);
         grid.appendChild(card);
       });

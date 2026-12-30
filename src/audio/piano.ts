@@ -131,9 +131,9 @@ class PianoEngine {
   }
 
   /** Schedule a note. vel 0..1; gain multiplies amplitude (for voice spotlighting). */
-  play(midi: number, vel: number, when: number, dur: number, gain = 1): NoteHandle | null {
+  play(midi: number, vel: number, when: number, dur: number, gain = 1, layerVel = vel): NoteHandle | null {
     const ctx = this.ensureCtx();
-    const s = this.pickSample(midi, vel);
+    const s = this.pickSample(midi, layerVel);
     if (!s) return null;
     const src = ctx.createBufferSource();
     src.buffer = s.buf;

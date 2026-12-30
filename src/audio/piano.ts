@@ -3,8 +3,6 @@
 interface SampleInfo { midi: number; layer: number; file: string; tune: number }
 interface Manifest { layers: number; samples: SampleInfo[] }
 
-// nominal velocity (0..1) of each layer (v3, v6, v9, v12, v15 of the original 16)
-const LAYER_VEL = [0.26, 0.38, 0.54, 0.72, 0.9];
 const BASE = import.meta.env.BASE_URL + 'samples/';
 
 export interface NoteHandle { stop(at: number): void; src: AudioBufferSourceNode; gain: GainNode }
@@ -17,9 +15,8 @@ class PianoEngine {
   private bus!: GainNode;
   private wet!: GainNode;
   private convolver!: ConvolverNode;
-  private buffers = new Map<string, AudioBuffer>();
+  private buffers = new Map<number, AudioBuffer>();
   private info: SampleInfo[] = [];
-  private sampleMidis: number[] = [];
   private active = new Set<NoteHandle>();
   loaded = 0;
   total = 0;
@@ -71,35 +68,27 @@ class PianoEngine {
     this.loadPromise = (async () => {
       const man: Manifest = await (await fetch(BASE + 'manifest.json')).json();
       this.info = man.samples;
-      this.sampleMidis = [...new Set(man.samples.map(s => s.midi))].sort((a, b) => a - b);
       this.total = man.samples.length;
-      // middle layers first so the piano is usable quickly
-      const order = [2, 1, 3, 0, 4];
-      const queue = order.flatMap(l => man.samples.filter(s => s.layer === l).sort((a, b) => Math.abs(a.midi - 64) - Math.abs(b.midi - 64)));
-      let firstLayerDone: () => void;
-      const firstLayer = new Promise<void>(res => (firstLayerDone = res));
-      const perLayer = man.samples.filter(s => s.layer === 2).length;
-      let done = 0;
+      // one recorded loudness only; middle of the keyboard first
+      const queue = man.samples.slice().sort((a, b) => Math.abs(a.midi - 64) - Math.abs(b.midi - 64));
       const worker = async () => {
         while (queue.length) {
           const s = queue.shift()!;
-          for (let attempt = 0; attempt < 3; attempt++) {
+          for (let attempt = 0; attempt < 4; attempt++) {
             try {
               const buf = await fetch(BASE + s.file).then(r => { if (!r.ok) throw new Error(r.statusText); return r.arrayBuffer(); });
               const audio = await new Promise<AudioBuffer>((res, rej) => ctx.decodeAudioData(buf, res, rej));
-              this.buffers.set(`${s.midi}:${s.layer}`, audio);
+              this.buffers.set(s.midi, audio);
               break;
-            } catch (e) { if (attempt === 2) console.warn('sample failed', s.file, e); }
+            } catch (e) { if (attempt === 3) console.warn('sample failed', s.file, e); }
           }
           this.loaded++;
-          if (s.layer === 2 && ++done === perLayer) firstLayerDone();
           this.listeners.forEach(f => f(this.loaded / this.total));
         }
       };
-      const all = Promise.all(Array.from({ length: 6 }, worker));
-      await firstLayer;
+      await Promise.all(Array.from({ length: 4 }, worker));
       this.ready = true;
-      all.then(() => this.listeners.forEach(f => f(1)));
+      this.listeners.forEach(f => f(1));
     })();
     return this.loadPromise;
   }
@@ -117,30 +106,27 @@ class PianoEngine {
 
   get now() { return this.ensureCtx().currentTime; }
 
-  private pickSample(midi: number, vel: number): { buf: AudioBuffer; info: SampleInfo; layerVel: number } | null {
-    // nearest sampled pitch
-    let best = this.sampleMidis[0];
-    for (const m of this.sampleMidis) if (Math.abs(m - midi) < Math.abs(best - midi)) best = m;
-    // nearest loaded layer to the requested velocity
-    const layers = LAYER_VEL.map((v, i) => [Math.abs(v - vel), i] as const).sort((a, b) => a[0] - b[0]);
-    for (const [, l] of layers) {
-      const buf = this.buffers.get(`${best}:${l}`);
-      if (buf) return { buf, info: this.info.find(s => s.midi === best && s.layer === l)!, layerVel: LAYER_VEL[l] };
+  /** Nearest loaded sample, so a note is never silent if one file failed to load. */
+  private pickSample(midi: number): { buf: AudioBuffer; info: SampleInfo } | null {
+    let best: SampleInfo | null = null;
+    for (const s of this.info) {
+      if (!this.buffers.has(s.midi)) continue;
+      if (!best || Math.abs(s.midi - midi) < Math.abs(best.midi - midi)) best = s;
     }
-    return null;
+    return best ? { buf: this.buffers.get(best.midi)!, info: best } : null;
   }
 
   /** Schedule a note. vel 0..1; gain multiplies amplitude (for voice spotlighting). */
-  play(midi: number, vel: number, when: number, dur: number, gain = 1, layerVel = vel): NoteHandle | null {
+  play(midi: number, vel: number, when: number, dur: number, gain = 1): NoteHandle | null {
     const ctx = this.ensureCtx();
-    const s = this.pickSample(midi, layerVel);
+    const s = this.pickSample(midi);
     if (!s) return null;
     const src = ctx.createBufferSource();
     src.buffer = s.buf;
     src.playbackRate.value = Math.pow(2, ((midi - s.info.midi) * 100 + s.info.tune) / 1200);
     const g = ctx.createGain();
-    // fine velocity within a layer, plus overall level
-    const amp = Math.pow(Math.max(0.05, vel) / s.layerVel, 1.3) * 0.72 * gain;
+    // single recorded loudness; vel only scales level (the player sends the same vel for every note)
+    const amp = 0.8 * (vel / 0.6) * gain;
     const t0 = Math.max(when, ctx.currentTime);
     g.gain.setValueAtTime(Math.min(amp, 1.4), t0);
     src.connect(g);

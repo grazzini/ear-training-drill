@@ -35,7 +35,7 @@ npm run preview    # serve dist/ locally
 The app uses relative paths, so it works from a sub-path such as `https://you.github.io/ear-trainer/`.
 
 On iPhone: open the URL in Safari → Share → **Add to Home Screen**. After the first launch everything, including the
-15 MB of piano samples, is cached for offline use.
+3 MB of piano samples, is cached for offline use.
 
 ## Native-feeling details
 
@@ -46,10 +46,10 @@ support · offline service worker.
 
 ## Piano
 
-Salamander Grand Piano V3 by Alexander Holm (Yamaha C5, **CC BY 3.0**): 30 pitches × 5 velocity layers, encoded to AAC with
-per-sample tuning corrections. Playback adds damper modelling, pedal, voicing balance (melody forward, inner voices back),
-metric accents, phrase shaping, a final ritardando, light humanization and a synthesized room reverb.
-To rebuild the samples from the original 44.1 kHz set: `node tools/build-samples.mjs <path-to-SalamanderGrandPianoV3_44.1khz16bit>`.
+Salamander Grand Piano V3 by Alexander Holm (Yamaha C5, **CC BY 3.0**): 30 pitches from a single velocity layer (v12 of 16),
+encoded to AAC with per-sample tuning corrections (3 MB). Every note plays at the same loudness and exactly on time, so a
+repeated example sounds identical; playback adds pedal, damper modelling, a final ritardando and a synthesized room reverb.
+To rebuild the samples from the original 44.1 kHz set: `node tools/build-samples.mjs <path-to-SalamanderGrandPianoV3_44.1khz16bit>` (it writes all five layers; the app ships only v12, so delete the others and trim `manifest.json` as in commit history).
 
 ## Code map
 

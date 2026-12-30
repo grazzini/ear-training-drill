@@ -7,13 +7,12 @@ export interface PlayOpts {
   spotlight?: Role | null;
   solo?: boolean;
   countIn?: boolean;
-  humanize?: boolean;
   onEnd?: () => void;
 }
 
-interface PNoteEv { t: number; dur: number; midi: number; vel: number; /** velocity before humanizing: picks the sample layer, so repeats keep the same timbre */ base: number; gain: number; vi: number; ei: number; tick: number }
+interface PNoteEv { t: number; dur: number; midi: number; vel: number; gain: number; vi: number; ei: number; tick: number }
 
-const ROLE_VEL: Record<Role, number> = { S: 0.6, A: 0.42, T: 0.42, B: 0.5 };
+const EQUAL_VEL = 0.6;
 
 function smooth(x: number) { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); }
 
@@ -36,11 +35,7 @@ export function perform(score: Score, opts: PlayOpts = {}): { notes: PNoteEv[]; 
     const a = table[Math.min(i, table.length - 1)], b = table[Math.min(i + 1, table.length - 1)];
     return a + (b - a) * f;
   };
-  const singleLine = score.voices.length === 1 || score.voices.every(v => v.events.every(e => e.notes.length <= 1));
-  const multiVoice = new Set(score.voices.flatMap(v => v.events.flatMap(e => e.notes.map(n => n.role)))).size > 1;
-  const human = opts.humanize ?? true;
   const notes: PNoteEv[] = [];
-  const beat = beatTicks(score.meter);
   score.voices.forEach((v, vi) => {
     let pending = new Map<number, PNoteEv>(); // midi -> note awaiting tie continuation
     v.events.forEach((e, ei) => {
@@ -53,23 +48,12 @@ export function perform(score: Score, opts: PlayOpts = {}): { notes: PNoteEv[]; 
           if (e.tie) next.set(m, cont);
           continue;
         }
-        let vel = multiVoice ? ROLE_VEL[n.role] : 0.56;
-        if (singleLine && !multiVoice) vel = 0.56;
-        if (e.start % bt === 0) vel += 0.06; else if (e.start % beat === 0) vel += 0.025; else vel -= 0.02;
-        vel += 0.06 * Math.sin(Math.PI * Math.min(1, e.start / Math.max(1, total - bt)));
-        if (e.start >= total - bt) vel -= 0.04;
+        // every note at the same loudness and exactly on time, so repeats sound identical
         let gain = 1;
-        if (opts.spotlight) {
-          if (n.role === opts.spotlight) vel += 0.12;
-          else gain = opts.solo ? 0 : 0.2;
-        }
-        const base = vel;
-        if (human) vel += (Math.random() - 0.5) * 0.012;
+        if (opts.spotlight && n.role !== opts.spotlight) gain = opts.solo ? 0 : 0.2;
         if (gain === 0) continue;
-        const jitter = (human ? (Math.random() - 0.5) * 0.004 : 0) - (n.role === 'B' && !singleLine ? 0.006 : 0);
-        const t = tickToSec(e.start) + jitter;
-        const clampV = (x: number) => Math.max(0.12, Math.min(0.95, x));
-        const pn: PNoteEv = { t, dur: tickToSec(e.start + e.dur) - tickToSec(e.start), midi: m, vel: clampV(vel), base: clampV(base), gain, vi, ei, tick: e.start };
+        const t = tickToSec(e.start);
+        const pn: PNoteEv = { t, dur: tickToSec(e.start + e.dur) - tickToSec(e.start), midi: m, vel: EQUAL_VEL, gain, vi, ei, tick: e.start };
         notes.push(pn);
         if (e.tie) next.set(m, pn);
       }
@@ -123,7 +107,7 @@ class Player {
       const bt = barTicks(score.meter), beat = beatTicks(score.meter);
       for (let t = 0; t < bt; t += beat) piano.click(t0 + (t / bt) * perf.offset, t === 0);
     }
-    for (const n of perf.notes) piano.play(n.midi, n.vel, t0 + n.t, n.dur, n.gain, n.base);
+    for (const n of perf.notes) piano.play(n.midi, n.vel, t0 + n.t, n.dur, n.gain);
     this.playing = true;
     this.endCb = opts.onEnd ?? null;
     this.emit();

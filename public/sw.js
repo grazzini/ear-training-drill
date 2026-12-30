@@ -1,7 +1,7 @@
 // Dictée service worker: offline app shell + long-lived piano sample cache.
 const BUILD = '__BUILD__';
 const APP_CACHE = 'dictee-app-' + BUILD;
-const SAMPLE_CACHE = 'dictee-samples-v1';
+const SAMPLE_CACHE = 'dictee-samples-v2';
 const APP_FILES = __APP_FILES__;
 const SAMPLE_FILES = __SAMPLE_FILES__;
 
@@ -20,7 +20,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('dictee-app-') && k !== APP_CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== APP_CACHE && k !== SAMPLE_CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });

@@ -163,13 +163,13 @@ function transitionCost(a: Voicing, b: Voicing, ca: Ctx, cb: Ctx): number {
   return cost;
 }
 
-function makeCtx(k: Key, chord: Chord): Ctx {
-  const ct = chordTones(k, chord);
+function makeCtx(k: Key, chord: Chord, given?: ReturnType<typeof chordTones>): Ctx {
+  const ct = given ?? chordTones(k, chord);
   return { key: k, chord, ct, leadingPcs: new Set(ct.leading.map(i => pcOf(ct.tones[i]))) };
 }
 
-export function candidates(k: Key, chord: Chord, spec: VoicingSpec): { ctx: Ctx; list: { v: Voicing; cost: number }[] } {
-  const ctx = makeCtx(k, chord);
+export function candidates(k: Key, chord: Chord, spec: VoicingSpec, given?: ReturnType<typeof chordTones>): { ctx: Ctx; list: { v: Voicing; cost: number }[] } {
+  const ctx = makeCtx(k, chord, given);
   const ct = ctx.ct;
   const n = spec.ranges.length;
   const per: VNote[][] = spec.ranges.map(([lo, hi], vi) =>

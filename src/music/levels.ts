@@ -1,6 +1,7 @@
 import type { Meter } from './core';
+import { SINGLE_LEVELS, SingleLevel } from './single';
 
-export type ExType = 'melody1' | 'melody2' | 'chords3' | 'chords4' | 'inner' | 'piano';
+export type ExType = 'melody1' | 'melody2' | 'single' | 'chords3' | 'chords4' | 'inner' | 'piano';
 
 export interface MelodyLevel {
   name: string;
@@ -64,8 +65,9 @@ export const CHORD_LEVELS: ChordLevel[] = [
   { name: 'Secondary dominants', desc: 'V/V, V7/IV, V/vi and friends.', keys: K(4), minor: 0.35, chords: [6, 8], harmony: 5, textures: ['chorale', 'keyboard', 'repeated', 'waltz', 'arpeggio'] },
 ];
 
-export function levelsFor(t: ExType): (MelodyLevel | ChordLevel)[] {
+export function levelsFor(t: ExType): (MelodyLevel | ChordLevel | SingleLevel)[] {
   switch (t) {
+    case 'single': return SINGLE_LEVELS;
     case 'melody1': return MELODY_LEVELS;
     case 'melody2': return TWO_PART_LEVELS;
     case 'piano': return PIANO_LEVELS;

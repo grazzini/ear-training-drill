@@ -41,8 +41,8 @@ export function progressPage(): Page {
         h('div', { class: 'bar-label' }, d.label)))));
 
     // voice detective: which voice differed in wrongly chosen chord options
-    const misses = hist.filter(a => a.mode === 'mc' && a.score < 1 && a.missed && (a.type === 'chords3' || a.type === 'chords4' || a.type === 'inner'));
-    const chordTotal = hist.filter(a => a.mode === 'mc' && (a.type === 'chords3' || a.type === 'chords4' || a.type === 'inner')).length;
+    const misses = hist.filter(a => a.mode === 'mc' && a.score < 1 && a.missed && (a.type === 'chords3' || a.type === 'chords4' || a.type === 'inner' || a.type === 'single'));
+    const chordTotal = hist.filter(a => a.mode === 'mc' && (a.type === 'chords3' || a.type === 'chords4' || a.type === 'inner' || a.type === 'single')).length;
     const rc = roleColors();
     const counts: Record<string, number> = { S: 0, A: 0, T: 0, B: 0, harmony: 0 };
     misses.forEach(a => { counts[a.missed as string] = (counts[a.missed as string] ?? 0) + 1; });

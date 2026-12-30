@@ -3,7 +3,7 @@ import { buildExercise } from '../src/music/exercise';
 import { barTicks, midiOf } from '../src/music/core';
 import type { ExType } from '../src/music/levels';
 
-const types: ExType[] = ['melody1', 'melody2', 'chords3', 'chords4', 'inner', 'piano'];
+const types: ExType[] = ['single', 'melody1', 'melody2', 'chords3', 'chords4', 'inner', 'piano'];
 let fails = 0;
 const N = Number(process.argv[2] ?? 30);
 for (const t of types) {

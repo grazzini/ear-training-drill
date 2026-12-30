@@ -15,6 +15,7 @@ export interface Settings {
   hintsBefore: boolean; // allow spotlight before answering
   givenFirst: boolean;
   melodyMode: 'mc' | 'write';
+  singleMode: 'name' | 'mc';
   haptics: boolean;
   keySounds: boolean;
 }
@@ -25,7 +26,7 @@ export interface Attempt {
   level: number;
   score: number; // 0..1
   hints: boolean;
-  mode: 'mc' | 'write';
+  mode: 'mc' | 'write' | 'name';
   missed?: Role | 'harmony' | 'rhythm' | null; // for MC errors: what differed in the chosen option
   plays: number;
 }
@@ -34,7 +35,7 @@ interface State { settings: Settings; levels: Partial<Record<ExType, number>>; h
 
 const DEFAULTS: Settings = {
   tempo: 1, room: 'room', orient: true, countIn: false, autoplay: false, focus: 'any', colorVoices: true,
-  hintsBefore: true, givenFirst: true, melodyMode: 'write', haptics: true, keySounds: true,
+  hintsBefore: true, givenFirst: true, melodyMode: 'write', singleMode: 'name', haptics: true, keySounds: true,
 };
 
 const KEY = 'dictee.v1';

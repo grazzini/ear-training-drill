@@ -32,6 +32,11 @@ export const TYPES: TypeMeta[] = [
     art: `<rect x="3.5" y="6" width="21" height="16" rx="2.5" fill="white"/><g fill="rgba(0,0,0,.55)"><rect x="7.3" y="6" width="2.4" height="9" rx=".6"/><rect x="11.4" y="6" width="2.4" height="9" rx=".6"/><rect x="17.2" y="6" width="2.4" height="9" rx=".6"/></g><g stroke="rgba(0,0,0,.25)" stroke-width=".8"><path d="M9.5 15v7M14 15v7M18.4 15v7M6.4 6v16M21.6 6v16" /></g>`,
   },
   {
+    id: 'single', title: 'Single Chords', short: 'Single Chords', subtitle: 'One chord at a time: quality, inversion and voicing', group: 'Harmony', melodic: false,
+    tint: ['#FF7EB3', '#D93A7E'],
+    art: `${head(14, 7.5, 'none')}${head(14, 14, 'none')}${head(14, 20.5, 'none')}`.replace(/fill="none"/g, 'fill="none" stroke="white" stroke-width="2"'),
+  },
+  {
     id: 'chords3', title: 'Chords · 3 Voices', short: '3-Voice Chords', subtitle: 'Three-part progressions', group: 'Harmony', melodic: false,
     tint: ['#8F7CFF', '#5A4BDB'],
     art: `${head(14, 7.5)}${head(14, 14)}${head(14, 20.5)}<path d="M17.4 6.8V21" stroke="white" stroke-width="1.6" stroke-linecap="round" opacity=".0"/>`,

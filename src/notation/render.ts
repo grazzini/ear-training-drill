@@ -124,7 +124,7 @@ export function renderScore(host: HTMLElement, score: Score, o: RenderOpts): Ren
   }
   const header = (first: boolean) => {
     const s = new Stave(0, 0, 400).addClef('treble').addKeySignature(keySpec);
-    if (first) s.addTimeSignature(`${meter.num}/${meter.den}`);
+    if (first && !score.isolated) s.addTimeSignature(`${meter.num}/${meter.den}`);
     return s.getNoteStartX() + 6;
   };
   const h0 = header(true), h1 = header(false);
@@ -167,8 +167,9 @@ export function renderScore(host: HTMLElement, score: Score, o: RenderOpts): Ren
     const need = bars.reduce((s, b) => s + minW[b], 0);
     const avail = W - pad * 2 - head0;
     const isLast = li === linesBars.length - 1;
-    const stretch = isLast && need < avail * 0.75 && linesBars.length > 1 ? Math.min(avail / need, 1.25) : avail / need;
+    let stretch = isLast && need < avail * 0.75 && linesBars.length > 1 ? Math.min(avail / need, 1.25) : avail / need;
     let x = pad;
+    if (score.isolated) { stretch = Math.min(stretch, 90 / need); x = pad + (avail - need * stretch) / 2; }
     const staffY = score.staves.map((_, s) => y + s * STAFF_SPACING);
     const barX: number[] = [];
     const barNoteX: number[] = [];
@@ -179,7 +180,7 @@ export function renderScore(host: HTMLElement, score: Score, o: RenderOpts): Ren
       barX.push(x);
       const staves = score.staves.map((clef, s) => {
         const st = new Stave(x, staffY[s], w, { spaceAboveStaffLn: SPACE_ABOVE });
-        if (bi === 0) { st.addClef(clef).addKeySignature(keySpec); if (li === 0) st.addTimeSignature(`${meter.num}/${meter.den}`); }
+        if (bi === 0) { st.addClef(clef).addKeySignature(keySpec); if (li === 0 && !score.isolated) st.addTimeSignature(`${meter.num}/${meter.den}`); }
         if (b === score.bars - 1) st.setEndBarType(BarlineType.END);
         return st;
       });

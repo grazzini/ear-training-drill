@@ -9,6 +9,7 @@ Melodic and harmonic dictation with a sampled grand piano, designed to feel like
 | Melody | Single-line tonal melodies | Write it on the staff, or pick from 4 notated choices |
 | Two Voices | Melody + independent bass | Write both lines, or choose |
 | Piano Dictation | Melody and bass inside an idiomatic 4-part piano texture (inner voices in the RH) | Write melody + bass, or choose |
+| Single Chords | One chord in isolation (triads → sevenths, all inversions, close and open spacing) | Name it (quality + inversion), or pick the right voicing out of 4 |
 | Chords · 3 / 4 Voices | Progressions realized in varied textures (chorale, keyboard style, repeated chords, waltz, broken chords) | Pick the right score out of 4 |
 | Inner Voices | 4-part progressions where every wrong choice differs only in the alto or tenor | Pick the right score |
 

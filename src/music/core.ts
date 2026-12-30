@@ -157,6 +157,8 @@ export interface Score {
   tempo: number; // quarter notes per minute
   pedal?: [number, number][]; // tick ranges with sustain pedal down
   labels?: ChordLabel[];
+  /** a lone sonority: no time signature, drawn narrow and centered */
+  isolated?: boolean;
 }
 
 export const totalTicks = (s: Score) => s.bars * barTicks(s.meter);

@@ -10,6 +10,7 @@ import { buildExercise, cadenceScore, diffLines, diffScores, Exercise } from '..
 import { Role, ROLE_NAMES, midiOf, barTicks } from '../music/core';
 import { player } from '../audio/player';
 import { piano } from '../audio/piano';
+import { QUALITIES, INV_NAMES, QId, symmetric, chordName } from '../music/single';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -36,11 +37,15 @@ export function exercisePage(type: ExType): Page {
   const slowBtn = h('button', { class: 'tool toggle', onclick: () => { slow = !slow; slowBtn.classList.toggle('on', slow); haptic.select(); } }, svgIcon('turtle', 17), h('span', null, 'Slow'));
   const keyBtn = h('button', { class: 'tool', onclick: () => { haptic.light(); player.play(cadenceScore(ex.key), { tempoScale: store.settings.tempo }); } }, svgIcon('key', 17), h('span', null, 'Key'));
   const startBtn = h('button', { class: 'tool', onclick: () => { haptic.light(); playStart(); } }, svgIcon('music', 17), h('span', null, 'Start'));
+  const isSingle = type === 'single';
+  const brokenBtn = h('button', { class: 'tool', onclick: () => { haptic.light(); playBroken(); } }, svgIcon('music', 17), h('span', null, 'Broken'));
+  if (isSingle) { keyBtn.hidden = true; startBtn.replaceChildren(svgIcon('key', 17), h('span', null, 'Bass')); }
+  else brokenBtn.hidden = true;
   const listen = h('div', { class: 'listen card' },
     bigPlay,
     h('div', { class: 'listen-side' },
       h('div', { class: 'listen-head' }, h('div', { class: 'listen-title' }, 'Listen'), playsLabel),
-      h('div', { class: 'tools' }, keyBtn, startBtn, slowBtn)));
+      h('div', { class: 'tools' }, keyBtn, startBtn, brokenBtn, slowBtn)));
 
   // ----- spotlight -----
   const spotSeg = h('div', { class: 'segmented spot-seg' });
@@ -72,7 +77,9 @@ export function exercisePage(type: ExType): Page {
   let slow = false;
   let spotlight: Role | null = null;
   let solo = false;
-  let mode: 'mc' | 'write' = meta.melodic ? store.settings.melodyMode : 'mc';
+  let mode: 'mc' | 'write' | 'name' = isSingle ? store.settings.singleMode : meta.melodic ? store.settings.melodyMode : 'mc';
+  let qSel: QId | null = null;
+  let invSel = -1;
   let views: ScoreView[] = [];
   let editor: EditorHandle | null = null;
   let raf = 0;
@@ -87,15 +94,28 @@ export function exercisePage(type: ExType): Page {
     if (player.playing && !force) { player.stop(); haptic.light(); return; }
     haptic.light();
     if (!piano.ready) { toast('Piano is still loading…'); await piano.load(); }
-    const orient = plays === 0 && store.settings.orient && !force;
+    const orient = plays === 0 && store.settings.orient && !force && !isSingle;
     plays++;
     playsLabel.textContent = `Played ${plays}×`;
     if (orient) player.play(cadenceScore(ex.key), { tempoScale: store.settings.tempo, onEnd: () => setTimeout(() => { if (!player.playing) playExercise(); }, 500) });
     else playExercise();
   }
 
+  function chordMidis() {
+    return ex.score.voices.flatMap(v => v.events[0].notes.map(n => midiOf(n.p))).sort((a, b) => a - b);
+  }
+
+  function playBroken() {
+    piano.unlock(); player.stop();
+    const ms = chordMidis();
+    const gap = 0.42 / (slow ? 0.72 : 1);
+    const t = piano.now + 0.05;
+    ms.forEach((m, i) => piano.play(m, 0.5, t + i * gap, (ms.length - i) * gap + 1.4));
+  }
+
   function playStart() {
     piano.unlock();
+    if (isSingle) { player.stop(); piano.play(chordMidis()[0], 0.55, piano.now + 0.05, 1.6); return; }
     const t = piano.now + 0.05;
     const firsts = ex.parts
       ? ex.parts.map(p => midiOf(p.notes[0].p))
@@ -141,12 +161,19 @@ export function exercisePage(type: ExType): Page {
   }
 
   function renderModeSeg() {
-    if (!meta.melodic) { modeSeg.hidden = true; return; }
+    if (!meta.melodic && !isSingle) { modeSeg.hidden = true; return; }
     modeSeg.hidden = false;
-    modeSeg.replaceChildren(...(['write', 'mc'] as const).map(m => h('button', {
+    const modes = isSingle ? (['name', 'mc'] as const) : (['write', 'mc'] as const);
+    const labels = { name: 'Name it', mc: isSingle ? 'Voicing' : 'Choices', write: 'Write' };
+    modeSeg.replaceChildren(...modes.map(m => h('button', {
       class: 'seg' + (mode === m ? ' on' : ''), disabled: checked,
-      onclick: () => { if (checked || mode === m) return; haptic.select(); mode = m; store.set('melodyMode', m); renderModeSeg(); renderAnswer(); },
-    }, m === 'write' ? 'Write' : 'Choices')));
+      onclick: () => {
+        if (checked || mode === m) return;
+        haptic.select(); mode = m;
+        if (isSingle) store.set('singleMode', m as 'name' | 'mc'); else store.set('melodyMode', m as 'write' | 'mc');
+        renderModeSeg(); renderAnswer();
+      },
+    }, labels[m])));
   }
 
   function optionColor(i: number) {
@@ -168,14 +195,18 @@ export function exercisePage(type: ExType): Page {
     views.forEach(v => v.destroy()); views = [];
     editor?.destroy(); editor = null;
     answerBody.replaceChildren();
-    if (mode === 'write' && ex.parts) {
+    if (mode === 'name' && ex.single) {
+      answerTitle.textContent = 'What chord is it?';
+      answerBody.appendChild(nameCard());
+    } else if (mode === 'write' && ex.parts) {
       answerTitle.textContent = 'Your answer';
       editor = createEditor(ex, { onChange: updateAction, givenFirst: store.settings.givenFirst });
       answerBody.appendChild(editor.el);
       editor.setSpotlight(spotlight);
     } else {
       answerTitle.textContent = meta.melodic ? 'Which did you hear?' : 'Which did you hear?';
-      const grid = h('div', { class: 'options' });
+      if (isSingle) answerTitle.textContent = 'Which voicing?';
+      const grid = h('div', { class: 'options' + (isSingle ? ' compact' : '') });
       ex.options.forEach((sc, i) => {
         const sv = scoreView(sc, { labels: false, spotlight, dense: true });
         views.push(sv);
@@ -192,9 +223,66 @@ export function exercisePage(type: ExType): Page {
     updateAction();
   }
 
+  function nameCard() {
+    const sq = ex.single!;
+    const qGrid = h('div', { class: 'q-grid' + (sq.qualities.length > 4 ? ' many' : '') }, ...sq.qualities.map(q => h('button', {
+      class: 'q-btn', dataset: { q },
+      onclick: () => { if (checked) return; haptic.select(); qSel = q; paintName(); updateAction(); },
+    }, QUALITIES[q].short)));
+    const invSeg = h('div', { class: 'segmented inv-seg' }, ...Array.from({ length: sq.invCount }, (_, i) => h('button', {
+      class: 'seg', dataset: { i: String(i) },
+      onclick: () => { if (checked) return; haptic.select(); invSel = i; paintName(); updateAction(); },
+    }, INV_NAMES[i])));
+    const invNote = h('div', { class: 'inv-note' });
+    const reveal = h('div', { class: 'name-reveal', hidden: true });
+    const card = h('div', { class: 'name-card card' },
+      h('div', { class: 'name-label' }, 'Quality'), qGrid,
+      sq.askInv ? h('div', null, h('div', { class: 'name-label' }, 'Inversion'), invSeg, invNote) : null,
+      reveal);
+    paintName = () => {
+      qGrid.querySelectorAll<HTMLButtonElement>('.q-btn').forEach(b => {
+        const q = b.dataset.q as QId;
+        b.classList.toggle('on', q === qSel);
+        if (checked) {
+          b.classList.toggle('good', q === sq.quality);
+          b.classList.toggle('bad', q === qSel && q !== sq.quality);
+        }
+      });
+      const triad = qSel ? QUALITIES[qSel].semis.length === 3 : false;
+      const sym = qSel ? symmetric(qSel) : false;
+      invSeg.querySelectorAll<HTMLButtonElement>('.seg').forEach(b => {
+        const i = Number(b.dataset.i);
+        b.disabled = checked || sym || (triad && i === 3);
+        b.classList.toggle('on', i === invSel && !sym);
+        if (checked && !symmetric(sq.quality)) {
+          b.classList.toggle('good', i === sq.inv);
+          b.classList.toggle('bad', i === invSel && i !== sq.inv);
+        }
+      });
+      invNote.textContent = sym ? 'Every inversion of this chord sounds the same, so there is nothing to choose.' : '';
+      if (triad && invSel === 3) invSel = -1;
+      if (checked) {
+        reveal.hidden = false;
+        if (!reveal.firstChild) {
+          const sv = scoreView(ex.score, { spotlight, dense: true });
+          views.push(sv);
+          reveal.append(h('div', { class: 'name-answer' }, chordName(sq.root, sq.quality, sq.inv)), sv.el);
+        }
+      }
+    };
+    paintName();
+    return card;
+  }
+  let paintName = () => {};
+
+  function nameReady() {
+    if (!qSel || !ex.single) return false;
+    return !ex.single.askInv || symmetric(qSel) || invSel >= 0;
+  }
+
   function updateAction() {
     if (checked) return;
-    const ready = mode === 'write' && editor ? editor.ready() : selected >= 0;
+    const ready = mode === 'name' ? nameReady() : mode === 'write' && editor ? editor.ready() : selected >= 0;
     actionBtn.disabled = !ready;
   }
 
@@ -206,6 +294,11 @@ export function exercisePage(type: ExType): Page {
       const [vi, ei] = d.split(':').map(Number);
       const e = ex.options[selected].voices[vi]?.events[ei];
       if (e) bar = ` in bar ${Math.floor(e.start / barTicks(ex.meter)) + 1}`;
+    }
+    if (isSingle) {
+      if (tag === 'harmony') return 'One note was a semitone off, so it was a different chord quality.';
+      if (tag === 'B') return 'The bass note was different, so it was a different inversion.';
+      if (tag) return `The ${ROLE_NAMES[tag as Role].toLowerCase()} was on a different note.`;
     }
     if (tag === 'harmony') return `A chord was different${bar}.`;
     if (tag === 'rhythm') return `The rhythm was different${bar}.`;
@@ -219,7 +312,17 @@ export function exercisePage(type: ExType): Page {
     let score = 0;
     let missed: Exercise['optionTags'][number] = null;
     const isWrite = mode === 'write' && editor;
-    if (isWrite) {
+    const isName = mode === 'name' && ex.single;
+    let nameMsg = '';
+    if (isName) {
+      const sq = ex.single!;
+      const qOk = qSel === sq.quality;
+      const invOk = !sq.askInv || symmetric(sq.quality) || invSel === sq.inv;
+      score = sq.askInv && !symmetric(sq.quality) ? (qOk ? 0.5 : 0) + (invOk ? 0.5 : 0) : qOk ? 1 : 0;
+      const what = chordName(sq.root, sq.quality, sq.inv);
+      nameMsg = qOk && invOk ? `${what}.` : qOk ? `Right quality, but it was in ${['root position', 'first inversion', 'second inversion', 'third inversion'][sq.inv]}. Listen to the bass.`
+        : invOk && sq.askInv && !symmetric(sq.quality) ? `Right inversion, but it was ${QUALITIES[sq.quality].name.toLowerCase()}.` : `It was ${what}.`;
+    } else if (isWrite) {
       const g = editor!.grade();
       score = g.score;
       editor!.showResult(g);
@@ -229,11 +332,12 @@ export function exercisePage(type: ExType): Page {
       if (!score) missed = ex.optionTags[selected];
     }
     checked = true;
-    store.record({ ts: Date.now(), type, level: ex.level, score, hints, mode: isWrite ? 'write' : 'mc', missed, plays });
+    store.record({ ts: Date.now(), type, level: ex.level, score, hints, mode: isName ? 'name' : isWrite ? 'write' : 'mc', missed, plays });
+    if (isName) paintName();
     const perfect = score >= 0.999;
     perfect ? haptic.success() : haptic.error();
     // option cards
-    if (!isWrite) {
+    if (!isWrite && !isName) {
       answerBody.querySelectorAll('.option').forEach((c, i) => {
         c.classList.add('revealed');
         c.classList.toggle('correct', i === ex.correct);
@@ -245,8 +349,12 @@ export function exercisePage(type: ExType): Page {
     }
     // feedback card
     feedback.hidden = false;
-    const msg = perfect ? pickPraise() : isWrite ? `${Math.round(score * 100)}% — see the marked notes.` : describeMiss();
+    const sName = isSingle && ex.single ? ` It was ${chordName(ex.single.root, ex.single.quality, ex.single.inv)}.` : '';
+    const msg = isName ? (perfect ? `${pickPraise()} ${nameMsg}` : nameMsg) : perfect ? pickPraise() + sName : isSingle ? describeMiss() + sName : isWrite ? `${Math.round(score * 100)}% — see the marked notes.` : describeMiss();
     const tips: HTMLElement[] = [];
+    if (isName && !perfect) {
+      tips.push(h('button', { class: 'btn tinted', onclick: () => { haptic.light(); playBroken(); } }, svgIcon('music', 16), ' Hear it broken'));
+    }
     if (!perfect && missed && missed !== 'harmony' && missed !== 'rhythm') {
       tips.push(h('button', { class: 'btn tinted', onclick: () => { solo = true; soloBtn.classList.add('on'); setSpot(missed as Role); } }, svgIcon('headphones', 16), ` Hear the ${ROLE_NAMES[missed as Role].toLowerCase()} alone`));
     }
@@ -281,7 +389,7 @@ export function exercisePage(type: ExType): Page {
       console.error(e);
       ex = buildExercise(type, 1, 'any');
     }
-    selected = -1; checked = false; plays = 0; hints = false; spotlight = null; solo = false;
+    selected = -1; qSel = null; invSel = -1; checked = false; plays = 0; hints = false; spotlight = null; solo = false;
     soloBtn.classList.remove('on');
     playsLabel.textContent = 'Not played yet';
     feedback.hidden = true;
